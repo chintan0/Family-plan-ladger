@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family plan ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12151A; --surface:#1B1F26; --surface-2:#20242C; --border:#2A2F38;
+    --text:#EDEFF2; --text-2:#8B93A1; --text-3:#5B6270;
+    --teal:#2DD4A0; --teal-dim:#173C31;
+    --amber:#F0A94E; --amber-dim:#3D2E14;
+    --red:#E5595E; --red-dim:#3A1C1E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif; padding:32px 20px 60px;
+    display:flex; justify-content:center;
+  }
+  .wrap{width:100%; max-width:560px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.08em;
+    color:var(--text-3); text-transform:uppercase; margin:0 0 6px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:28px;
+    margin:0 0 20px; letter-spacing:-0.01em;
+  }
+  .top-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:18px 20px; margin-bottom:18px;
+  }
+  .top-row{display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;}
+  .field{display:flex; flex-direction:column; gap:6px; flex:1; min-width:130px;}
+  .field label{font-size:12px; color:var(--text-2);}
+  .field input{
+    background:var(--surface-2); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); font-family:'JetBrains Mono',monospace; font-size:14px;
+    padding:9px 10px; width:100%;
+  }
+  .field input:focus{outline:none; border-color:var(--teal);}
+  .countdown{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;
+    padding:9px 12px; border-radius:8px; white-space:nowrap;
+  }
+  .progress-track{
+    height:8px; background:var(--surface-2); border-radius:99px; margin-top:16px; overflow:hidden;
+  }
+  .progress-fill{height:100%; background:var(--teal); border-radius:99px; transition:width .3s;}
+  .progress-label{
+    display:flex; justify-content:space-between; font-size:12px; color:var(--text-2);
+    margin-top:8px; font-family:'JetBrains Mono',monospace;
+  }
+  .lines{display:flex; flex-direction:column; gap:10px; margin-bottom:18px;}
+  .line-row{
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; display:flex; align-items:center; gap:12px;
+  }
+  .line-num{
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-3);
+    width:18px; flex-shrink:0;
+  }
+  .line-fields{flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;}
+  .line-name{
+    background:transparent; border:none; color:var(--text); font-size:14px;
+    font-weight:500; padding:0; width:100%;
+  }
+  .line-name:focus{outline:none;}
+  .line-sub{display:flex; align-items:center; gap:8px;}
+  .amount-input{
+    background:var(--surface-2); border:1px solid var(--border); border-radius:6px;
+    color:var(--text-2); font-family:'JetBrains Mono',monospace; font-size:13px;
+    padding:4px 8px; width:80px;
+  }
+  .amount-input:focus{outline:none; border-color:var(--teal); color:var(--text);}
+  .bars{display:flex; gap:2px; cursor:pointer; padding:6px; margin-left:auto; flex-shrink:0;}
+  .bars .bar{width:4px; border-radius:1px; background:var(--border); transition:background .15s;}
+  .bars .bar:nth-child(1){height:8px;}
+  .bars .bar:nth-child(2){height:12px;}
+  .bars .bar:nth-child(3){height:16px;}
+  .bars .bar:nth-child(4){height:20px;}
+  .line-row[data-paid="true"] .bar{background:var(--teal);}
+  .status-tag{
+    font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase;
+    letter-spacing:0.05em; padding:3px 7px; border-radius:5px; flex-shrink:0;
+  }
+  .status-tag.unpaid{background:var(--amber-dim); color:var(--amber);}
+  .status-tag.paid{background:var(--teal-dim); color:var(--teal);}
+  .status-tag.overdue{background:var(--red-dim); color:var(--red);}
+  .remind-btn{
+    background:transparent; border:1px solid var(--border); color:var(--text-2);
+    border-radius:7px; padding:6px 8px; font-size:12px; cursor:pointer; flex-shrink:0;
+    font-family:'Inter',sans-serif;
+  }
+  .remind-btn:hover{border-color:var(--text-3); color:var(--text);}
+  .footer-actions{display:flex; gap:10px; flex-wrap:wrap;}
+  .btn-primary{
+    flex:1; background:var(--teal); border:none; color:#0A1F17; font-weight:600;
+    font-size:14px; padding:13px 16px; border-radius:10px; cursor:pointer;
+    font-family:'Inter',sans-serif; min-width:180px;
+  }
+  .btn-primary:hover{opacity:0.9;}
+  .btn-primary:active{transform:scale(0.98);}
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; pointer-events:none;
+    transition:opacity .2s; font-family:'Inter',sans-serif;
+  }
+  .toast.show{opacity:1;}
+  .hint{font-size:12px; color:var(--text-3); margin:10px 2px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">AT&amp;T family plan / reminders &amp; status</p>
+  <h1>Line ledger</h1>
+
+  <div class="top-card">
+    <div class="top-row">
+      <div class="field">
+        <label>Due date</label>
+        <input type="date" id="dueDate">
+      </div>
+      <div id="countdownWrap" class="countdown"></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label">
+      <span id="paidLabel">$0 confirmed paid</span>
+      <span id="totalLabel">of $0 owed</span>
+    </div>
+    <p class="hint" style="margin-top:12px;">Splitwise stays the source of truth for amounts owed. This just tracks who's paid and sends reminders.</p>
+  </div>
+
+  <div class="top-card">
+    <div class="top-row">
+      <div class="field">
+        <label>Your Venmo</label>
+        <input type="text" id="venmoHandle" placeholder="@your-handle">
+      </div>
+      <div class="field">
+        <label>Your Zelle</label>
+        <input type="text" id="zelleInfo" placeholder="email or phone">
+      </div>
+    </div>
+    <p class="hint" style="margin-top:12px;">Added automatically to reminder messages, whichever you've filled in.</p>
+  </div>
+
+  <div class="lines" id="lines"></div>
+
+  <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-2); margin:0 0 10px 2px; cursor:pointer;">
+    <input type="checkbox" id="privacyToggle" style="width:15px; height:15px; accent-color:var(--teal); cursor:pointer;">
+    Hide dollar amounts in group reminder
+  </label>
+  <div class="footer-actions">
+    <button class="btn-primary" id="copyGroupBtn">Copy reminder for everyone</button>
+  </div>
+  <p class="hint">Tap the signal bars on a line to mark it paid. Names, amounts, and status save automatically on this device — enter amounts to match what Splitwise shows each person owes.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'att-family-ledger-v1';
+const defaultState = {
+  dueDate: '',
+  venmoHandle: '',
+  zelleInfo: '',
+  privacyMode: false,
+  lines: Array.from({length:9}, (_,i)=>({name:`Line ${i+1}`, amount:0, paid:false}))
+};
+let state = JSON.parse(JSON.stringify(defaultState));
+
+async function load(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      if(parsed && Array.isArray(parsed.lines) && parsed.lines.length === 9){
+        state = parsed;
+      }
+    }
+  }catch(e){}
+  render();
+}
+
+async function save(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function fmt(n){ return '$' + (Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function daysUntil(dateStr){
+  if(!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const due = new Date(dateStr + 'T00:00:00');
+  return Math.round((due - today) / 86400000);
+}
+
+function render(){
+  document.getElementById('dueDate').value = state.dueDate || '';
+  document.getElementById('venmoHandle').value = state.venmoHandle || '';
+  document.getElementById('zelleInfo').value = state.zelleInfo || '';
+  document.getElementById('privacyToggle').checked = !!state.privacyMode;
+
+  const wrap = document.getElementById('countdownWrap');
+  const d = daysUntil(state.dueDate);
+  if(d === null){
+    wrap.textContent = 'Set due date';
+    wrap.style.background = 'var(--surface-2)'; wrap.style.color = 'var(--text-2)';
+  } else if(d < 0){
+    wrap.textContent = `${Math.abs(d)}d overdue`;
+    wrap.style.background = 'var(--red-dim)'; wrap.style.color = 'var(--red)';
+  } else if(d === 0){
+    wrap.textContent = 'Due today';
+    wrap.style.background = 'var(--amber-dim)'; wrap.style.color = 'var(--amber)';
+  } else if(d <= 3){
+    wrap.textContent = `${d}d left`;
+    wrap.style.background = 'var(--amber-dim)'; wrap.style.color = 'var(--amber)';
+  } else {
+    wrap.textContent = `${d}d left`;
+    wrap.style.background = 'var(--teal-dim)'; wrap.style.color = 'var(--teal)';
+  }
+
+  const total = state.lines.reduce((s,l)=>s + (Number(l.amount)||0), 0);
+  const collected = state.lines.reduce((s,l)=>s + (l.paid ? (Number(l.amount)||0) : 0), 0);
+  document.getElementById('progressFill').style.width = total > 0 ? `${Math.min(100, (collected/total)*100)}%` : '0%';
+  document.getElementById('paidLabel').textContent = `${fmt(collected)} confirmed paid`;
+  document.getElementById('totalLabel').textContent = `of ${fmt(total)} owed`;
+
+  const linesEl = document.getElementById('lines');
+  linesEl.innerHTML = '';
+  state.lines.forEach((line, i) => {
+    const row = document.createElement('div');
+    row.className = 'line-row';
+    row.dataset.paid = line.paid;
+
+    const isOverdue = !line.paid && d !== null && d < 0;
+    const tagClass = line.paid ? 'paid' : (isOverdue ? 'overdue' : 'unpaid');
+    const tagText = line.paid ? 'Paid' : (isOverdue ? 'Overdue' : 'Unpaid');
+
+    row.innerHTML = `
+      <span class="line-num">${String(i+1).padStart(2,'0')}</span>
+      <div class="line-fields">
+        <input class="line-name" value="${line.name.replace(/"/g,'&quot;')}" data-idx="${i}" data-field="name">
+        <div class="line-sub">
+          <input class="amount-input" type="number" min="0" step="0.01" value="${line.amount || ''}" placeholder="0.00" data-idx="${i}" data-field="amount">
+          <span class="status-tag ${tagClass}">${tagText}</span>
+        </div>
+      </div>
+      <button class="remind-btn" data-idx="${i}" data-action="remind">Remind</button>
+      <div class="bars" data-idx="${i}" data-action="toggle" title="Mark paid/unpaid">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      </div>
+    `;
+    linesEl.appendChild(row);
+  });
+
+  linesEl.querySelectorAll('[data-field="name"]').forEach(inp => {
+    inp.addEventListener('change', e => {
+      state.lines[+e.target.dataset.idx].name = e.target.value || `Line ${+e.target.dataset.idx+1}`;
+      save();
+    });
+  });
+  linesEl.querySelectorAll('[data-field="amount"]').forEach(inp => {
+    inp.addEventListener('change', e => {
+      state.lines[+e.target.dataset.idx].amount = Number(e.target.value) || 0;
+      save(); render();
+    });
+  });
+  linesEl.querySelectorAll('[data-action="toggle"]').forEach(el => {
+    el.addEventListener('click', e => {
+      const idx = +el.dataset.idx;
+      state.lines[idx].paid = !state.lines[idx].paid;
+      save(); render();
+    });
+  });
+  linesEl.querySelectorAll('[data-action="remind"]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const idx = +btn.dataset.idx;
+      const line = state.lines[idx];
+      const dueTxt = state.dueDate ? new Date(state.dueDate+'T00:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric'}) : 'the due date';
+      const pay = paymentLine();
+      const msg = `Hey! Quick reminder — your portion of the AT&T bill (${fmt(line.amount||0)}) is due ${dueTxt}.${pay ? ` You can send it via ${pay}.` : ''} Thanks!`;
+      navigator.clipboard.writeText(msg).then(()=> showToast(`Reminder for ${line.name} copied`));
+    });
+  });
+}
+
+function showToast(text){
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+document.getElementById('dueDate').addEventListener('change', e => {
+  state.dueDate = e.target.value;
+  save(); render();
+});
+document.getElementById('venmoHandle').addEventListener('change', e => {
+  state.venmoHandle = e.target.value; save();
+});
+document.getElementById('zelleInfo').addEventListener('change', e => {
+  state.zelleInfo = e.target.value; save();
+});
+document.getElementById('privacyToggle').addEventListener('change', e => {
+  state.privacyMode = e.target.checked; save();
+});
+
+function paymentLine(){
+  const parts = [];
+  if(state.venmoHandle) parts.push(`Venmo: ${state.venmoHandle}`);
+  if(state.zelleInfo) parts.push(`Zelle: ${state.zelleInfo}`);
+  return parts.length ? parts.join(' or ') : '';
+}
+
+document.getElementById('copyGroupBtn').addEventListener('click', () => {
+  const unpaid = state.lines.filter(l => !l.paid && (Number(l.amount)||0) > 0);
+  const dueTxt = state.dueDate ? new Date(state.dueDate+'T00:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric'}) : 'the due date';
+  const pay = paymentLine();
+  if(unpaid.length === 0){
+    navigator.clipboard.writeText(`Heads up — the AT&T bill is due ${dueTxt}. Looks like everyone's squared away already!`)
+      .then(()=> showToast('Message copied'));
+    return;
+  }
+  const lines = state.privacyMode
+    ? unpaid.map(l => `- ${l.name}`).join('\n')
+    : unpaid.map(l => `- ${l.name}: ${fmt(l.amount)}`).join('\n');
+  const amountNote = state.privacyMode ? ' (check Splitwise for your exact amount)' : '';
+  const msg = `AT&T bill reminder — due ${dueTxt}. Still owing${amountNote}:\n${lines}\n\nPlease send your portion when you get a chance${pay ? ` via ${pay}` : ''}. Thanks!`;
+  navigator.clipboard.writeText(msg).then(()=> showToast('Group reminder copied'));
+});
+
+load();
+</script>
+</body>
+</html>
